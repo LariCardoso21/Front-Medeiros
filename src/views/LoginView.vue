@@ -12,7 +12,7 @@ async function fazerLogin() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Login/entrar', {
+    const resposta = await fetch('http://localhost:5042/api/Auth/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
