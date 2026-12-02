@@ -18,6 +18,7 @@ const perguntas = [
   'OUTROS'
 ]
 
+// Busca a obra e seus móveis
 async function buscarObra() {
   mensagem.value = ''
   carregando.value = true
@@ -48,7 +49,9 @@ async function buscarObra() {
         aberto: false,
         respostas: {},
         observacoes: '',
-        fotos: []
+        fotos: {},
+        previews: {},
+        problemas: {}
       }))
 
   } catch (erro) {
@@ -58,16 +61,67 @@ async function buscarObra() {
   }
 }
 
-function selecionarFoto(movel, evento) {
-  movel.fotos = Array.from(evento.target.files)
+// Seleciona várias fotos para cada pergunta
+function selecionarFoto(movel, pergunta, evento) {
+  const arquivos = Array.from(evento.target.files)
+
+  if (!arquivos.length) {
+    return
+  }
+
+  if (!movel.fotos[pergunta]) {
+    movel.fotos[pergunta] = []
+  }
+
+  if (!movel.previews[pergunta]) {
+    movel.previews[pergunta] = []
+  }
+
+  arquivos.forEach(arquivo => {
+    movel.fotos[pergunta].push(arquivo)
+
+    movel.previews[pergunta].push(
+      URL.createObjectURL(arquivo)
+    )
+  })
+
+  evento.target.value = ''
 }
 
+// Altera a resposta do checklist
+function alterarResposta(movel, pergunta, resultado) {
+  movel.respostas[pergunta] = resultado
+
+  // Se não for mais NOK, limpa as fotos e a descrição
+  if (resultado !== 'NOK') {
+
+    delete movel.fotos[pergunta]
+
+    if (movel.previews[pergunta]) {
+      movel.previews[pergunta].forEach(foto => {
+        URL.revokeObjectURL(foto)
+      })
+
+      delete movel.previews[pergunta]
+    }
+
+    delete movel.problemas[pergunta]
+  }
+}
+
+// Salva a inspeção
 async function salvarInspecao(movel) {
   mensagem.value = ''
 
   try {
     const usuario = JSON.parse(localStorage.getItem('usuario'))
 
+    if (!usuario || !usuario.id) {
+      mensagem.value = 'Usuário não encontrado. Faça login novamente.'
+      return
+    }
+
+    // Cadastra a inspeção
     const resposta = await fetch('http://localhost:5042/api/Inspecao', {
       method: 'POST',
       headers: {
@@ -88,6 +142,7 @@ async function salvarInspecao(movel) {
 
     const inspecao = await resposta.json()
 
+    // Salva cada pergunta do checklist
     for (const pergunta of perguntas) {
 
       const respostaChecklist = await fetch('http://localhost:5042/api/Checklist', {
@@ -99,7 +154,7 @@ async function salvarInspecao(movel) {
           chave: pergunta,
           descricao: pergunta,
           resultado: movel.respostas[pergunta],
-          descricaoProblema: '',
+          descricaoProblema: movel.problemas[pergunta] || '',
           urlImagem: '',
           inspecaoId: inspecao.id
         })
@@ -130,7 +185,9 @@ onMounted(() => {
       ← Voltar para obras
     </router-link>
 
+    <!-- Informações da obra -->
     <section class="cabecalho">
+
       <small>DETALHES DA OBRA</small>
 
       <h1>{{ obra.nome }}</h1>
@@ -139,6 +196,7 @@ onMounted(() => {
       <p>Endereço: {{ obra.endereco }}</p>
 
       <span>{{ moveis.length }} móveis cadastrados</span>
+
     </section>
 
     <h2>Móveis da obra</h2>
@@ -146,8 +204,10 @@ onMounted(() => {
     <p>Selecione um móvel para realizar a inspeção.</p>
 
     <p v-if="carregando">Carregando...</p>
+
     <p class="mensagem">{{ mensagem }}</p>
 
+    <!-- Lista de móveis -->
     <section
       v-for="movel in moveis"
       :key="movel.id"
@@ -158,9 +218,12 @@ onMounted(() => {
         class="movel-topo"
         @click="movel.aberto = !movel.aberto"
       >
+
         <div>
           <small>{{ movel.ambiente }} · {{ movel.tipo }}</small>
+
           <h3>{{ movel.nomeMovel }}</h3>
+
           <p>
             {{ movel.largura }} cm × {{ movel.altura }} cm
             · {{ movel.material }}
@@ -168,14 +231,17 @@ onMounted(() => {
         </div>
 
         <span>{{ movel.aberto ? '−' : '+' }}</span>
+
       </div>
 
+      <!-- Conteúdo da inspeção -->
       <div v-if="movel.aberto" class="conteudo">
 
         <h3>Checklist de inspeção</h3>
 
+        <!-- Perguntas -->
         <div
-          v-for="pergunta in perguntas"
+          v-for="(pergunta, index) in perguntas"
           :key="pergunta"
           class="pergunta"
         >
@@ -189,7 +255,8 @@ onMounted(() => {
                 type="radio"
                 :name="movel.id + pergunta"
                 value="OK"
-                v-model="movel.respostas[pergunta]"
+                :checked="movel.respostas[pergunta] === 'OK'"
+                @change="alterarResposta(movel, pergunta, 'OK')"
               >
               OK
             </label>
@@ -199,7 +266,8 @@ onMounted(() => {
                 type="radio"
                 :name="movel.id + pergunta"
                 value="NOK"
-                v-model="movel.respostas[pergunta]"
+                :checked="movel.respostas[pergunta] === 'NOK'"
+                @change="alterarResposta(movel, pergunta, 'NOK')"
               >
               NOK
             </label>
@@ -209,38 +277,105 @@ onMounted(() => {
                 type="radio"
                 :name="movel.id + pergunta"
                 value="NOA"
-                v-model="movel.respostas[pergunta]"
+                :checked="movel.respostas[pergunta] === 'NOA'"
+                @change="alterarResposta(movel, pergunta, 'NOA')"
               >
-              NOA
+              Não se aplica
             </label>
 
           </div>
+
+          <!-- Aparece quando selecionar NOK -->
+          <div
+            v-if="movel.respostas[pergunta] === 'NOK'"
+            class="problema"
+          >
+
+            <label class="titulo-campo">
+              Descreva o problema encontrado
+            </label>
+
+            <textarea
+              v-model="movel.problemas[pergunta]"
+              placeholder="Descreva o problema encontrado..."
+            ></textarea>
+
+            <label class="titulo-campo">
+              Fotos do problema
+            </label>
+
+            <!-- Área para adicionar fotos -->
+            <label
+              class="area-fotos"
+              :for="'foto-' + movel.id + '-' + index"
+            >
+
+              <span class="icone-foto">＋</span>
+
+              <strong>Adicionar fotos</strong>
+
+              <small>JPG ou PNG, até 10 MB por arquivo</small>
+
+            </label>
+
+            <input
+              :id="'foto-' + movel.id + '-' + index"
+              type="file"
+              accept="image/jpeg,image/png"
+              multiple
+              class="input-foto"
+              @change="selecionarFoto(movel, pergunta, $event)"
+            >
+
+            <!-- Prévia das fotos -->
+            <div
+              v-if="movel.previews[pergunta]?.length"
+              class="lista-fotos"
+            >
+
+              <div
+                v-for="(foto, fotoIndex) in movel.previews[pergunta]"
+                :key="fotoIndex"
+                class="foto-item"
+              >
+
+                <img
+                  :src="foto"
+                  class="foto-preview"
+                >
+
+              </div>
+
+            </div>
+
+            <p
+              v-if="movel.fotos[pergunta]?.length"
+              class="quantidade-fotos"
+            >
+              {{ movel.fotos[pergunta].length }} foto(s) selecionada(s)
+            </p>
+
+          </div>
+
         </div>
 
-        <label>Observações</label>
+        <!-- Observações gerais -->
+        <label class="titulo-observacoes">
+          Observações gerais
+        </label>
 
         <textarea
           v-model="movel.observacoes"
-          placeholder="Digite as observações da inspeção..."
+          placeholder="Registre ajustes, avarias ou informações relevantes..."
         ></textarea>
 
-        <label>Fotos da inspeção</label>
-
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          @change="selecionarFoto(movel, $event)"
-        >
-
-        <p>{{ movel.fotos.length }} foto(s) selecionada(s)</p>
-
+        <!-- Botão salvar -->
         <button
           class="salvar"
           @click="salvarInspecao(movel)"
           :disabled="perguntas.some(p => !movel.respostas[p])"
         >
-          Salvar inspeção
+          Salvar inspeção deste móvel
         </button>
 
       </div>
@@ -336,18 +471,111 @@ onMounted(() => {
   cursor: pointer;
 }
 
-.conteudo > label {
+.problema {
+  margin-top: 20px;
+  padding: 18px;
+  background: #fafafa;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.titulo-campo {
+  display: block;
+  font-weight: bold;
+  margin: 15px 0 10px;
+}
+
+.problema textarea {
+  width: 100%;
+  min-height: 85px;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.area-fotos {
+  width: 100%;
+  min-height: 100px;
+  margin-top: 10px;
+  border: 1px dashed #999;
+  border-radius: 8px;
+  background: #f7f7f7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.2s;
+}
+
+.area-fotos:hover {
+  background: #eeeeee;
+}
+
+.icone-foto {
+  font-size: 25px;
+  color: #555;
+}
+
+.area-fotos strong {
+  font-size: 14px;
+  color: #222;
+}
+
+.area-fotos small {
+  font-size: 11px;
+  color: #888;
+}
+
+.input-foto {
+  display: none;
+}
+
+.lista-fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.foto-item {
+  width: 120px;
+  height: 100px;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 1px solid #ddd;
+}
+
+.foto-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.quantidade-fotos {
+  color: #666;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+.titulo-observacoes {
   display: block;
   font-weight: bold;
   margin: 20px 0 10px;
 }
 
-textarea {
+.conteudo > textarea {
   width: 100%;
   min-height: 100px;
   padding: 12px;
   border: 1px solid #ccc;
   border-radius: 7px;
+  box-sizing: border-box;
+  resize: vertical;
 }
 
 .salvar {
@@ -374,6 +602,14 @@ textarea {
   .opcoes {
     flex-direction: column;
     gap: 12px;
+  }
+
+  .conteudo {
+    padding: 15px;
+  }
+
+  .area-fotos {
+    min-height: 110px;
   }
 }
 </style>

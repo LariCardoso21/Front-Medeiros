@@ -142,7 +142,8 @@ async function cadastrarObra() {
         dataInicio: novaObra.value.dataInicio,
         dataPrevisao: novaObra.value.dataPrevisao || null,
         status: novaObra.value.status,
-        clienteId: Number(novaObra.value.clienteId)
+        clienteId: Number(novaObra.value.clienteId),
+        itens: itens.value
       })
     })
 
@@ -156,6 +157,7 @@ async function cadastrarObra() {
       mensagem.value = erro || 'Erro ao cadastrar obra.'
     }
   } catch (erro) {
+    console.log('erro',  erro)
     mensagem.value = 'Não foi possível conectar com a API.'
   } finally {
     carregando.value = false

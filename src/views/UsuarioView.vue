@@ -138,12 +138,8 @@ onMounted(() => {
             <label>Perfil</label>
             <select v-model="perfil" required>
               <option value="">Selecione</option>
-              <option value="Administrador">Administrador</option>
-              <option value="Gestor">Gestor</option>
-              <option value="Produção">Produção</option>
+              <option value="Administrador">Escritório</option>
               <option value="Montador">Montador</option>
-              <option value="Consultor">Consultor</option>
-              <option value="Recepção">Recepção</option>
             </select>
           </div>
 
