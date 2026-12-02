@@ -18,7 +18,7 @@ const novaObra = ref({
   dataInicio: '',
   dataPrevisao: '',
   status: 'Planejada',
-  clienteId: ''
+  clienteId: '',
 })
 
 const itens = ref([
@@ -28,14 +28,16 @@ const itens = ref([
     altura: '',
     tipo: '',
     ambiente: '',
-    material: ''
-  }
+    material: '',
+  },
 ])
 
 // Buscar as obras
 async function carregarObras() {
   try {
-    const resposta = await fetch('http://localhost:5042/api/Obra')
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Obra',
+    )
 
     if (resposta.ok) {
       obras.value = await resposta.json()
@@ -50,7 +52,9 @@ async function carregarObras() {
 // Buscar os clientes
 async function carregarClientes() {
   try {
-    const resposta = await fetch('http://localhost:5042/api/Cliente')
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Cliente',
+    )
 
     if (resposta.ok) {
       clientes.value = await resposta.json()
@@ -68,7 +72,7 @@ function adicionarMovel() {
     altura: '',
     tipo: '',
     ambiente: '',
-    material: ''
+    material: '',
   })
 }
 
@@ -88,7 +92,7 @@ function limparFormulario() {
     dataInicio: '',
     dataPrevisao: '',
     status: 'Planejada',
-    clienteId: ''
+    clienteId: '',
   }
 
   itens.value = [
@@ -98,8 +102,8 @@ function limparFormulario() {
       altura: '',
       tipo: '',
       ambiente: '',
-      material: ''
-    }
+      material: '',
+    },
   ]
 
   mensagem.value = ''
@@ -115,14 +119,17 @@ async function cadastrarObra() {
     return
   }
 
-  if (itens.value.some(movel =>
-    !movel.nomeMovel ||
-    !movel.largura ||
-    !movel.altura ||
-    !movel.tipo ||
-    !movel.ambiente ||
-    !movel.material
-  )) {
+  if (
+    itens.value.some(
+      (movel) =>
+        !movel.nomeMovel ||
+        !movel.largura ||
+        !movel.altura ||
+        !movel.tipo ||
+        !movel.ambiente ||
+        !movel.material,
+    )
+  ) {
     mensagem.value = 'Preencha todos os campos dos móveis.'
     return
   }
@@ -130,22 +137,25 @@ async function cadastrarObra() {
   carregando.value = true
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Obra', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Obra',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          nome: novaObra.value.nome,
+          endereco: novaObra.value.endereco,
+          descricao: novaObra.value.descricao,
+          dataInicio: novaObra.value.dataInicio,
+          dataPrevisao: novaObra.value.dataPrevisao || null,
+          status: novaObra.value.status,
+          clienteId: Number(novaObra.value.clienteId),
+          itens: itens.value,
+        }),
       },
-      body: JSON.stringify({
-        nome: novaObra.value.nome,
-        endereco: novaObra.value.endereco,
-        descricao: novaObra.value.descricao,
-        dataInicio: novaObra.value.dataInicio,
-        dataPrevisao: novaObra.value.dataPrevisao || null,
-        status: novaObra.value.status,
-        clienteId: Number(novaObra.value.clienteId),
-        itens: itens.value
-      })
-    })
+    )
 
     if (resposta.ok) {
       mensagem.value = 'Obra cadastrada com sucesso!'
@@ -157,7 +167,7 @@ async function cadastrarObra() {
       mensagem.value = erro || 'Erro ao cadastrar obra.'
     }
   } catch (erro) {
-    console.log('erro',  erro)
+    console.log('erro', erro)
     mensagem.value = 'Não foi possível conectar com a API.'
   } finally {
     carregando.value = false
@@ -171,10 +181,11 @@ function abrirObra(id) {
 
 // Filtrar obras
 const obrasFiltradas = () => {
-  return obras.value.filter(obra =>
-    obra.nome?.toLowerCase().includes(pesquisa.value.toLowerCase()) ||
-    obra.nomeCliente?.toLowerCase().includes(pesquisa.value.toLowerCase()) ||
-    obra.endereco?.toLowerCase().includes(pesquisa.value.toLowerCase())
+  return obras.value.filter(
+    (obra) =>
+      obra.nome?.toLowerCase().includes(pesquisa.value.toLowerCase()) ||
+      obra.nomeCliente?.toLowerCase().includes(pesquisa.value.toLowerCase()) ||
+      obra.endereco?.toLowerCase().includes(pesquisa.value.toLowerCase()),
   )
 }
 
@@ -186,24 +197,19 @@ onMounted(() => {
 
 <template>
   <div class="pagina-obras">
-
     <div class="cabecalho">
       <div>
         <h1>Obras</h1>
         <p>Gerencie as obras e acompanhe os projetos.</p>
       </div>
 
-      <button
-        class="botao-nova"
-        @click="mostrarFormulario = !mostrarFormulario"
-      >
+      <button class="botao-nova" @click="mostrarFormulario = !mostrarFormulario">
         + Nova obra
       </button>
     </div>
 
     <!-- Formulário de nova obra -->
     <div v-if="mostrarFormulario" class="formulario">
-
       <div class="titulo-formulario">
         <div>
           <h2>Nova Obra</h2>
@@ -212,11 +218,9 @@ onMounted(() => {
       </div>
 
       <form @submit.prevent="cadastrarObra">
-
         <h3 class="titulo-secao">Dados da obra</h3>
 
         <div class="campos">
-
           <div class="campo">
             <label>Nome da obra *</label>
             <input
@@ -224,7 +228,7 @@ onMounted(() => {
               type="text"
               placeholder="Digite o nome da obra"
               required
-            >
+            />
           </div>
 
           <div class="campo">
@@ -232,11 +236,7 @@ onMounted(() => {
             <select v-model="novaObra.clienteId" required>
               <option value="">Selecione um cliente</option>
 
-              <option
-                v-for="cliente in clientes"
-                :key="cliente.id"
-                :value="cliente.id"
-              >
+              <option v-for="cliente in clientes" :key="cliente.id" :value="cliente.id">
                 {{ cliente.nome }}
               </option>
             </select>
@@ -249,7 +249,7 @@ onMounted(() => {
               type="text"
               placeholder="Digite o endereço da obra"
               required
-            >
+            />
           </div>
 
           <div class="campo campo-grande">
@@ -263,19 +263,12 @@ onMounted(() => {
 
           <div class="campo">
             <label>Data de início *</label>
-            <input
-              v-model="novaObra.dataInicio"
-              type="date"
-              required
-            >
+            <input v-model="novaObra.dataInicio" type="date" required />
           </div>
 
           <div class="campo">
             <label>Data de previsão</label>
-            <input
-              v-model="novaObra.dataPrevisao"
-              type="date"
-            >
+            <input v-model="novaObra.dataPrevisao" type="date" />
           </div>
 
           <div class="campo">
@@ -289,33 +282,22 @@ onMounted(() => {
               <option value="Cancelada">Cancelada</option>
             </select>
           </div>
-
         </div>
 
         <!-- Móveis da obra -->
         <div class="secao-moveis">
-
           <div class="topo-moveis">
             <div>
               <h3>Móveis da obra</h3>
               <p>Adicione os móveis que fazem parte deste projeto.</p>
             </div>
 
-            <button
-              type="button"
-              class="botao-adicionar"
-              @click="adicionarMovel"
-            >
+            <button type="button" class="botao-adicionar" @click="adicionarMovel">
               + Adicionar móvel
             </button>
           </div>
 
-          <div
-            v-for="(movel, index) in itens"
-            :key="index"
-            class="card-movel"
-          >
-
+          <div v-for="(movel, index) in itens" :key="index" class="card-movel">
             <div class="topo-card-movel">
               <h4>Móvel {{ index + 1 }}</h4>
 
@@ -330,7 +312,6 @@ onMounted(() => {
             </div>
 
             <div class="campos">
-
               <div class="campo campo-grande">
                 <label>Nome do móvel *</label>
                 <input
@@ -338,7 +319,7 @@ onMounted(() => {
                   type="text"
                   placeholder="Ex: Guarda-roupa"
                   required
-                >
+                />
               </div>
 
               <div class="campo">
@@ -349,7 +330,7 @@ onMounted(() => {
                   step="0.01"
                   placeholder="Ex: 200"
                   required
-                >
+                />
               </div>
 
               <div class="campo">
@@ -360,42 +341,25 @@ onMounted(() => {
                   step="0.01"
                   placeholder="Ex: 240"
                   required
-                >
+                />
               </div>
 
               <div class="campo">
                 <label>Tipo *</label>
-                <input
-                  v-model="movel.tipo"
-                  type="text"
-                  placeholder="Ex: Planejado"
-                  required
-                >
+                <input v-model="movel.tipo" type="text" placeholder="Ex: Planejado" required />
               </div>
 
               <div class="campo">
                 <label>Ambiente *</label>
-                <input
-                  v-model="movel.ambiente"
-                  type="text"
-                  placeholder="Ex: Quarto"
-                  required
-                >
+                <input v-model="movel.ambiente" type="text" placeholder="Ex: Quarto" required />
               </div>
 
               <div class="campo campo-grande">
                 <label>Material *</label>
-                <input
-                  v-model="movel.material"
-                  type="text"
-                  placeholder="Ex: MDF"
-                  required
-                >
+                <input v-model="movel.material" type="text" placeholder="Ex: MDF" required />
               </div>
-
             </div>
           </div>
-
         </div>
 
         <p v-if="mensagem" class="mensagem">
@@ -403,49 +367,29 @@ onMounted(() => {
         </p>
 
         <div class="botoes-formulario">
-          <button
-            type="button"
-            class="botao-cancelar"
-            @click="limparFormulario"
-          >
-            Cancelar
-          </button>
+          <button type="button" class="botao-cancelar" @click="limparFormulario">Cancelar</button>
 
-          <button
-            type="submit"
-            class="botao-salvar"
-            :disabled="carregando"
-          >
+          <button type="submit" class="botao-salvar" :disabled="carregando">
             {{ carregando ? 'Cadastrando...' : 'Cadastrar obra' }}
           </button>
         </div>
-
       </form>
     </div>
 
     <!-- Listagem de obras -->
     <div class="lista-obras">
-
       <div class="topo-lista">
         <div>
           <h2>Obras cadastradas</h2>
           <p>Visualize as obras registradas no sistema.</p>
         </div>
 
-        <input
-          v-model="pesquisa"
-          class="pesquisa"
-          type="text"
-          placeholder="Pesquisar obra..."
-        >
+        <input v-model="pesquisa" class="pesquisa" type="text" placeholder="Pesquisar obra..." />
       </div>
 
-      <p v-if="obras.length === 0" class="vazio">
-        Nenhuma obra cadastrada.
-      </p>
+      <p v-if="obras.length === 0" class="vazio">Nenhuma obra cadastrada.</p>
 
       <div v-else class="tabela-container">
-
         <table>
           <thead>
             <tr>
@@ -457,34 +401,22 @@ onMounted(() => {
           </thead>
 
           <tbody>
-            <tr
-              v-for="obra in obrasFiltradas()"
-              :key="obra.id"
-            >
+            <tr v-for="obra in obrasFiltradas()" :key="obra.id">
               <td>{{ obra.nome }}</td>
               <td>{{ obra.nomeCliente }}</td>
               <td>{{ obra.endereco }}</td>
               <td>
-                <button
-                  class="botao-visualizar"
-                  @click="abrirObra(obra.id)"
-                >
-                  Visualizar
-                </button>
+                <button class="botao-visualizar" @click="abrirObra(obra.id)">Visualizar</button>
               </td>
             </tr>
 
             <tr v-if="obrasFiltradas().length === 0">
-              <td colspan="4" class="vazio">
-                Nenhuma obra encontrada.
-              </td>
+              <td colspan="4" class="vazio">Nenhuma obra encontrada.</td>
             </tr>
           </tbody>
         </table>
-
       </div>
     </div>
-
   </div>
 </template>
 

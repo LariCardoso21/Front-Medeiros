@@ -9,7 +9,9 @@ async function buscarHistorico() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Historico')
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Historico',
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao buscar histórico.'
@@ -17,7 +19,6 @@ async function buscarHistorico() {
     }
 
     historicos.value = await resposta.json()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -26,18 +27,14 @@ async function buscarHistorico() {
 const historicosFiltrados = ref([])
 
 function filtrarHistorico() {
-  historicosFiltrados.value = historicos.value.filter(historico =>
-    (historico.usuario || historico.nomeUsuario || '')
-      .toLowerCase().includes(pesquisa.value.toLowerCase()) ||
-
-    (historico.acao || '')
-      .toLowerCase().includes(pesquisa.value.toLowerCase()) ||
-
-    (historico.descricao || '')
-      .toLowerCase().includes(pesquisa.value.toLowerCase()) ||
-
-    (historico.nomeObra || '')
-      .toLowerCase().includes(pesquisa.value.toLowerCase())
+  historicosFiltrados.value = historicos.value.filter(
+    (historico) =>
+      (historico.usuario || historico.nomeUsuario || '')
+        .toLowerCase()
+        .includes(pesquisa.value.toLowerCase()) ||
+      (historico.acao || '').toLowerCase().includes(pesquisa.value.toLowerCase()) ||
+      (historico.descricao || '').toLowerCase().includes(pesquisa.value.toLowerCase()) ||
+      (historico.nomeObra || '').toLowerCase().includes(pesquisa.value.toLowerCase()),
   )
 }
 
@@ -49,56 +46,38 @@ onMounted(async () => {
 
 <template>
   <div>
-
     <h1>Histórico</h1>
     <p>Consulte as atividades realizadas no sistema.</p>
 
     <section class="bloco">
-
       <input
         v-model="pesquisa"
         @input="filtrarHistorico"
         placeholder="Pesquisar por usuário, ação ou obra..."
-      >
-
+      />
     </section>
 
     <p class="mensagem">{{ mensagem }}</p>
 
     <section class="bloco">
-
-      <div
-        v-for="historico in historicosFiltrados"
-        :key="historico.id"
-        class="registro"
-      >
-
+      <div v-for="historico in historicosFiltrados" :key="historico.id" class="registro">
         <div>
           <strong>{{ historico.acao }}</strong>
 
           <p>{{ historico.descricao }}</p>
 
-          <small>
-            Usuário: {{ historico.nomeUsuario || historico.usuario }}
-          </small>
+          <small> Usuário: {{ historico.nomeUsuario || historico.usuario }} </small>
 
-          <small v-if="historico.nomeObra">
-            · Obra: {{ historico.nomeObra }}
-          </small>
+          <small v-if="historico.nomeObra"> · Obra: {{ historico.nomeObra }} </small>
         </div>
 
         <span>
           {{ historico.dataHora }}
         </span>
-
       </div>
 
-      <p v-if="historicosFiltrados.length === 0">
-        Nenhum registro encontrado.
-      </p>
-
+      <p v-if="historicosFiltrados.length === 0">Nenhum registro encontrado.</p>
     </section>
-
   </div>
 </template>
 

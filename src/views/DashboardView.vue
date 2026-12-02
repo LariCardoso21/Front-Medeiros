@@ -9,7 +9,9 @@ async function buscarObras() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Obra')
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Obra',
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao carregar as obras.'
@@ -19,7 +21,6 @@ async function buscarObras() {
     obras.value = await resposta.json()
 
     totalObras.value = obras.value.length
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -32,7 +33,6 @@ onMounted(() => {
 
 <template>
   <div>
-
     <h1>Dashboard</h1>
     <p>Bem-vindo ao sistema de gestão de obras.</p>
 
@@ -44,18 +44,11 @@ onMounted(() => {
     </div>
 
     <section class="recentes">
-
       <h2>Obras recentes</h2>
 
-      <div v-if="obras.length === 0">
-        Nenhuma obra cadastrada.
-      </div>
+      <div v-if="obras.length === 0">Nenhuma obra cadastrada.</div>
 
-      <div
-        v-for="obra in obras.slice(-5).reverse()"
-        :key="obra.id"
-        class="obra"
-      >
+      <div v-for="obra in obras.slice(-5).reverse()" :key="obra.id" class="obra">
         <div>
           <strong>{{ obra.nome }}</strong>
           <p>{{ obra.nomeCliente }}</p>
@@ -63,9 +56,7 @@ onMounted(() => {
 
         <span>{{ obra.status }}</span>
       </div>
-
     </section>
-
   </div>
 </template>
 

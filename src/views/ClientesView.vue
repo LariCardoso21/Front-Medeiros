@@ -13,15 +13,16 @@ const novoCliente = ref({
   nome: '',
   endereco: '',
   telefone: '',
-  email: ''
+  email: '',
 })
 
 // Filtrar clientes
 const clientesFiltrados = computed(() => {
-  return clientes.value.filter(cliente =>
-    cliente.nome?.toLowerCase().includes(pesquisa.value.toLowerCase()) ||
-    cliente.email?.toLowerCase().includes(pesquisa.value.toLowerCase()) ||
-    cliente.telefone?.includes(pesquisa.value)
+  return clientes.value.filter(
+    (cliente) =>
+      cliente.nome?.toLowerCase().includes(pesquisa.value.toLowerCase()) ||
+      cliente.email?.toLowerCase().includes(pesquisa.value.toLowerCase()) ||
+      cliente.telefone?.includes(pesquisa.value),
   )
 })
 
@@ -31,7 +32,9 @@ async function buscarClientes() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Cliente')
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Cliente',
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao buscar clientes.'
@@ -39,7 +42,6 @@ async function buscarClientes() {
     }
 
     clientes.value = await resposta.json()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   } finally {
@@ -53,7 +55,7 @@ function limparFormulario() {
     nome: '',
     endereco: '',
     telefone: '',
-    email: ''
+    email: '',
   }
 
   clienteId.value = null
@@ -73,7 +75,7 @@ function editarCliente(cliente) {
     nome: cliente.nome,
     endereco: cliente.endereco,
     telefone: cliente.telefone,
-    email: cliente.email
+    email: cliente.email,
   }
 
   clienteId.value = cliente.id
@@ -98,23 +100,26 @@ async function salvarCliente() {
 
     if (editando.value) {
       resposta = await fetch(
-        `http://localhost:5042/api/Cliente?id=${clienteId.value}`,
+        `https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Cliente?id=${clienteId.value}`,
         {
           method: 'PUT',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
           },
-          body: JSON.stringify(novoCliente.value)
-        }
+          body: JSON.stringify(novoCliente.value),
+        },
       )
     } else {
-      resposta = await fetch('http://localhost:5042/api/Cliente', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
+      resposta = await fetch(
+        'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Cliente',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(novoCliente.value),
         },
-        body: JSON.stringify(novoCliente.value)
-      })
+      )
     }
 
     if (!resposta.ok) {
@@ -122,13 +127,10 @@ async function salvarCliente() {
       return
     }
 
-    alert(editando.value
-      ? 'Cliente atualizado com sucesso!'
-      : 'Cliente cadastrado com sucesso!')
+    alert(editando.value ? 'Cliente atualizado com sucesso!' : 'Cliente cadastrado com sucesso!')
 
     fecharFormulario()
     await buscarClientes()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -144,10 +146,10 @@ async function excluirCliente(id) {
 
   try {
     const resposta = await fetch(
-      `http://localhost:5042/api/Cliente?id=${id}`,
+      `https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Cliente?id=${id}`,
       {
-        method: 'DELETE'
-      }
+        method: 'DELETE',
+      },
     )
 
     if (!resposta.ok) {
@@ -157,7 +159,6 @@ async function excluirCliente(id) {
 
     alert('Cliente excluído com sucesso!')
     await buscarClientes()
-
   } catch (erro) {
     alert('Não foi possível conectar com o servidor.')
   }
@@ -170,73 +171,47 @@ onMounted(() => {
 
 <template>
   <div class="pagina-clientes">
-
     <div class="topo-pagina">
       <div>
         <h1>Clientes</h1>
         <p>Cadastre e gerencie os clientes das obras.</p>
       </div>
 
-      <button class="botao-novo" @click="abrirFormulario">
-        + Novo cliente
-      </button>
+      <button class="botao-novo" @click="abrirFormulario">+ Novo cliente</button>
     </div>
 
     <!-- Formulário -->
     <div v-if="mostrarFormulario" class="formulario">
-
       <div class="topo-formulario">
         <div>
           <h2>{{ editando ? 'Editar cliente' : 'Novo cliente' }}</h2>
           <p>Preencha os dados do cliente.</p>
         </div>
 
-        <button class="fechar" @click="fecharFormulario">
-          ✕
-        </button>
+        <button class="fechar" @click="fecharFormulario">✕</button>
       </div>
 
       <form @submit.prevent="salvarCliente">
-
         <div class="campos">
-
           <div class="campo">
             <label>Nome completo *</label>
-            <input
-              v-model="novoCliente.nome"
-              type="text"
-              placeholder="Nome do cliente"
-              required
-            >
+            <input v-model="novoCliente.nome" type="text" placeholder="Nome do cliente" required />
           </div>
 
           <div class="campo">
             <label>Telefone</label>
-            <input
-              v-model="novoCliente.telefone"
-              type="text"
-              placeholder="(00) 00000-0000"
-            >
+            <input v-model="novoCliente.telefone" type="text" placeholder="(00) 00000-0000" />
           </div>
 
           <div class="campo">
             <label>E-mail</label>
-            <input
-              v-model="novoCliente.email"
-              type="email"
-              placeholder="email@exemplo.com"
-            >
+            <input v-model="novoCliente.email" type="email" placeholder="email@exemplo.com" />
           </div>
 
           <div class="campo campo-grande">
             <label>Endereço</label>
-            <input
-              v-model="novoCliente.endereco"
-              type="text"
-              placeholder="Endereço completo"
-            >
+            <input v-model="novoCliente.endereco" type="text" placeholder="Endereço completo" />
           </div>
-
         </div>
 
         <p v-if="mensagem" class="mensagem">
@@ -244,37 +219,24 @@ onMounted(() => {
         </p>
 
         <div class="acoes">
-          <button
-            type="button"
-            class="botao-cancelar"
-            @click="fecharFormulario"
-          >
-            Cancelar
-          </button>
+          <button type="button" class="botao-cancelar" @click="fecharFormulario">Cancelar</button>
 
           <button type="submit" class="botao-salvar">
             {{ editando ? 'Salvar alterações' : 'Cadastrar cliente' }}
           </button>
         </div>
-
       </form>
     </div>
 
     <!-- Lista -->
     <div class="area-lista">
-
       <div class="topo-lista">
         <div>
           <h2>Clientes cadastrados</h2>
           <p>{{ clientes.length }} cliente(s) registrado(s)</p>
         </div>
 
-        <input
-          v-model="pesquisa"
-          type="text"
-          class="pesquisa"
-          placeholder="Pesquisar cliente..."
-        >
+        <input v-model="pesquisa" type="text" class="pesquisa" placeholder="Pesquisar cliente..." />
       </div>
 
       <p v-if="carregando">Carregando clientes...</p>
@@ -283,20 +245,12 @@ onMounted(() => {
         {{ mensagem }}
       </p>
 
-      <div
-        v-if="!carregando && clientesFiltrados.length === 0 && !mensagem"
-        class="vazio"
-      >
+      <div v-if="!carregando && clientesFiltrados.length === 0 && !mensagem" class="vazio">
         <h3>Nenhum cliente encontrado</h3>
         <p>Cadastre um novo cliente para começar.</p>
       </div>
 
-      <div
-        v-for="cliente in clientesFiltrados"
-        :key="cliente.id"
-        class="cliente"
-      >
-
+      <div v-for="cliente in clientesFiltrados" :key="cliente.id" class="cliente">
         <div class="dados-cliente">
           <div class="avatar">
             {{ cliente.nome?.charAt(0).toUpperCase() }}
@@ -319,25 +273,12 @@ onMounted(() => {
         </div>
 
         <div class="botoes">
-          <button
-            class="botao-editar"
-            @click="editarCliente(cliente)"
-          >
-            Editar
-          </button>
+          <button class="botao-editar" @click="editarCliente(cliente)">Editar</button>
 
-          <button
-            class="botao-excluir"
-            @click="excluirCliente(cliente.id)"
-          >
-            Excluir
-          </button>
+          <button class="botao-excluir" @click="excluirCliente(cliente.id)">Excluir</button>
         </div>
-
       </div>
-
     </div>
-
   </div>
 </template>
 

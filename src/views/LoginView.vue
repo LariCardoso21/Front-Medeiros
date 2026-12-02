@@ -12,16 +12,19 @@ async function fazerLogin() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Auth/login',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email.value,
+          senha: senha.value,
+        }),
       },
-      body: JSON.stringify({
-        email: email.value,
-        senha: senha.value
-      })
-    })
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'E-mail ou senha incorretos.'
@@ -34,7 +37,6 @@ async function fazerLogin() {
     localStorage.setItem('loginHora', Date.now().toString())
 
     router.push('/dashboard')
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -44,36 +46,22 @@ async function fazerLogin() {
 <template>
   <div class="login">
     <div class="caixa">
-
       <h1>MÓVEIS MEDEIROS</h1>
       <p>Gestão de Obras e Montagem</p>
 
       <h2>Entrar</h2>
 
       <form @submit.prevent="fazerLogin">
-
         <label>E-mail</label>
-        <input
-          type="email"
-          v-model="email"
-          placeholder="Digite seu e-mail"
-          required
-        >
+        <input type="email" v-model="email" placeholder="Digite seu e-mail" required />
 
         <label>Senha</label>
-        <input
-          type="password"
-          v-model="senha"
-          placeholder="Digite sua senha"
-          required
-        >
+        <input type="password" v-model="senha" placeholder="Digite sua senha" required />
 
         <button type="submit">Entrar</button>
 
         <p class="mensagem">{{ mensagem }}</p>
-
       </form>
-
     </div>
   </div>
 </template>

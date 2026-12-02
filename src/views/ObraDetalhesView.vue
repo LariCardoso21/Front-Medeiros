@@ -15,7 +15,7 @@ const perguntas = [
   'CANTOS E BORDAS',
   'FITAS DE BORDA',
   'EMENDAS E JUNÇÕES',
-  'OUTROS'
+  'OUTROS',
 ]
 
 // Busca a obra e seus móveis
@@ -24,7 +24,9 @@ async function buscarObra() {
   carregando.value = true
 
   try {
-    const resposta = await fetch(`http://localhost:5042/api/Obra/${route.params.id}`)
+    const resposta = await fetch(
+      `https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Obra/${route.params.id}`,
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao buscar obra.'
@@ -33,7 +35,9 @@ async function buscarObra() {
 
     obra.value = await resposta.json()
 
-    const respostaMoveis = await fetch('http://localhost:5042/api/ItemObra')
+    const respostaMoveis = await fetch(
+      `https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/ItemObra/${route.params.id}`,
+    )
 
     if (!respostaMoveis.ok) {
       mensagem.value = 'Erro ao buscar móveis.'
@@ -43,21 +47,22 @@ async function buscarObra() {
     const todosMoveis = await respostaMoveis.json()
 
     moveis.value = todosMoveis
-      .filter(movel => movel.obraId == route.params.id)
-      .map(movel => ({
+      .filter((movel) => movel.obraId == route.params.id)
+      .map((movel) => ({
         ...movel,
         aberto: false,
         respostas: {},
         observacoes: '',
         fotos: {},
         previews: {},
-        problemas: {}
+        problemas: {},
       }))
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   } finally {
     carregando.value = false
+
+    console.log("MOVEIS", moveis.value);
   }
 }
 
@@ -77,12 +82,10 @@ function selecionarFoto(movel, pergunta, evento) {
     movel.previews[pergunta] = []
   }
 
-  arquivos.forEach(arquivo => {
+  arquivos.forEach((arquivo) => {
     movel.fotos[pergunta].push(arquivo)
 
-    movel.previews[pergunta].push(
-      URL.createObjectURL(arquivo)
-    )
+    movel.previews[pergunta].push(URL.createObjectURL(arquivo))
   })
 
   evento.target.value = ''
@@ -94,11 +97,10 @@ function alterarResposta(movel, pergunta, resultado) {
 
   // Se não for mais NOK, limpa as fotos e a descrição
   if (resultado !== 'NOK') {
-
     delete movel.fotos[pergunta]
 
     if (movel.previews[pergunta]) {
-      movel.previews[pergunta].forEach(foto => {
+      movel.previews[pergunta].forEach((foto) => {
         URL.revokeObjectURL(foto)
       })
 
@@ -112,28 +114,31 @@ function alterarResposta(movel, pergunta, resultado) {
 // Salva a inspeção
 async function salvarInspecao(movel) {
   mensagem.value = ''
-
+console.log("TESTE",movel);
   try {
     const usuario = JSON.parse(localStorage.getItem('usuario'))
 
-    if (!usuario || !usuario.id) {
-      mensagem.value = 'Usuário não encontrado. Faça login novamente.'
-      return
-    }
+    // if (!usuario || !usuario.id) {
+    //   mensagem.value = 'Usuário não encontrado. Faça login novamente.'
+    //   return
+    // }
 
     // Cadastra a inspeção
-    const resposta = await fetch('http://localhost:5042/api/Inspecao', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Inspecao',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          dataInspecao: new Date().toISOString(),
+          descricao: movel.observacoes,
+          obraId: Number(route.params.id),
+          usuarioId: usuario.id,
+        }),
       },
-      body: JSON.stringify({
-        dataInspecao: new Date().toISOString(),
-        descricao: movel.observacoes,
-        obraId: Number(route.params.id),
-        usuarioId: usuario.id
-      })
-    })
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao cadastrar inspeção.'
@@ -144,21 +149,23 @@ async function salvarInspecao(movel) {
 
     // Salva cada pergunta do checklist
     for (const pergunta of perguntas) {
-
-      const respostaChecklist = await fetch('http://localhost:5042/api/Checklist', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
+      const respostaChecklist = await fetch(
+        'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Checklist',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            chave: pergunta,
+            descricao: pergunta,
+            resultado: movel.respostas[pergunta],
+            descricaoProblema: movel.problemas[pergunta] || '',
+            urlImagem: '',
+            inspecaoId: inspecao.id,
+          }),
         },
-        body: JSON.stringify({
-          chave: pergunta,
-          descricao: pergunta,
-          resultado: movel.respostas[pergunta],
-          descricaoProblema: movel.problemas[pergunta] || '',
-          urlImagem: '',
-          inspecaoId: inspecao.id
-        })
-      })
+      )
 
       if (!respostaChecklist.ok) {
         mensagem.value = 'Erro ao salvar os itens do checklist.'
@@ -167,7 +174,6 @@ async function salvarInspecao(movel) {
     }
 
     alert('Inspeção salva com sucesso!')
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -180,14 +186,10 @@ onMounted(() => {
 
 <template>
   <div>
-
-    <router-link to="/obras" class="voltar">
-      ← Voltar para obras
-    </router-link>
+    <router-link to="/obras" class="voltar"> ← Voltar para obras </router-link>
 
     <!-- Informações da obra -->
     <section class="cabecalho">
-
       <small>DETALHES DA OBRA</small>
 
       <h1>{{ obra.nome }}</h1>
@@ -196,7 +198,6 @@ onMounted(() => {
       <p>Endereço: {{ obra.endereco }}</p>
 
       <span>{{ moveis.length }} móveis cadastrados</span>
-
     </section>
 
     <h2>Móveis da obra</h2>
@@ -208,48 +209,28 @@ onMounted(() => {
     <p class="mensagem">{{ mensagem }}</p>
 
     <!-- Lista de móveis -->
-    <section
-      v-for="movel in moveis"
-      :key="movel.id"
-      class="movel"
-    >
-
-      <div
-        class="movel-topo"
-        @click="movel.aberto = !movel.aberto"
-      >
-
+    <section v-for="movel in moveis" :key="movel.id" class="movel">
+      <div class="movel-topo" @click="movel.aberto = !movel.aberto">
         <div>
           <small>{{ movel.ambiente }} · {{ movel.tipo }}</small>
 
           <h3>{{ movel.nomeMovel }}</h3>
 
-          <p>
-            {{ movel.largura }} cm × {{ movel.altura }} cm
-            · {{ movel.material }}
-          </p>
+          <p>{{ movel.largura }} cm × {{ movel.altura }} cm · {{ movel.material }}</p>
         </div>
 
         <span>{{ movel.aberto ? '−' : '+' }}</span>
-
       </div>
 
       <!-- Conteúdo da inspeção -->
       <div v-if="movel.aberto" class="conteudo">
-
         <h3>Checklist de inspeção</h3>
 
         <!-- Perguntas -->
-        <div
-          v-for="(pergunta, index) in perguntas"
-          :key="pergunta"
-          class="pergunta"
-        >
-
+        <div v-for="(pergunta, index) in perguntas" :key="pergunta" class="pergunta">
           <strong>{{ pergunta }}</strong>
 
           <div class="opcoes">
-
             <label>
               <input
                 type="radio"
@@ -257,7 +238,7 @@ onMounted(() => {
                 value="OK"
                 :checked="movel.respostas[pergunta] === 'OK'"
                 @change="alterarResposta(movel, pergunta, 'OK')"
-              >
+              />
               OK
             </label>
 
@@ -268,7 +249,7 @@ onMounted(() => {
                 value="NOK"
                 :checked="movel.respostas[pergunta] === 'NOK'"
                 @change="alterarResposta(movel, pergunta, 'NOK')"
-              >
+              />
               NOK
             </label>
 
@@ -279,43 +260,29 @@ onMounted(() => {
                 value="NOA"
                 :checked="movel.respostas[pergunta] === 'NOA'"
                 @change="alterarResposta(movel, pergunta, 'NOA')"
-              >
+              />
               Não se aplica
             </label>
-
           </div>
 
           <!-- Aparece quando selecionar NOK -->
-          <div
-            v-if="movel.respostas[pergunta] === 'NOK'"
-            class="problema"
-          >
-
-            <label class="titulo-campo">
-              Descreva o problema encontrado
-            </label>
+          <div v-if="movel.respostas[pergunta] === 'NOK'" class="problema">
+            <label class="titulo-campo"> Descreva o problema encontrado </label>
 
             <textarea
               v-model="movel.problemas[pergunta]"
               placeholder="Descreva o problema encontrado..."
             ></textarea>
 
-            <label class="titulo-campo">
-              Fotos do problema
-            </label>
+            <label class="titulo-campo"> Fotos do problema </label>
 
             <!-- Área para adicionar fotos -->
-            <label
-              class="area-fotos"
-              :for="'foto-' + movel.id + '-' + index"
-            >
-
+            <label class="area-fotos" :for="'foto-' + movel.id + '-' + index">
               <span class="icone-foto">＋</span>
 
               <strong>Adicionar fotos</strong>
 
               <small>JPG ou PNG, até 10 MB por arquivo</small>
-
             </label>
 
             <input
@@ -325,44 +292,27 @@ onMounted(() => {
               multiple
               class="input-foto"
               @change="selecionarFoto(movel, pergunta, $event)"
-            >
+            />
 
             <!-- Prévia das fotos -->
-            <div
-              v-if="movel.previews[pergunta]?.length"
-              class="lista-fotos"
-            >
-
+            <div v-if="movel.previews[pergunta]?.length" class="lista-fotos">
               <div
                 v-for="(foto, fotoIndex) in movel.previews[pergunta]"
                 :key="fotoIndex"
                 class="foto-item"
               >
-
-                <img
-                  :src="foto"
-                  class="foto-preview"
-                >
-
+                <img :src="foto" class="foto-preview" />
               </div>
-
             </div>
 
-            <p
-              v-if="movel.fotos[pergunta]?.length"
-              class="quantidade-fotos"
-            >
+            <p v-if="movel.fotos[pergunta]?.length" class="quantidade-fotos">
               {{ movel.fotos[pergunta].length }} foto(s) selecionada(s)
             </p>
-
           </div>
-
         </div>
 
         <!-- Observações gerais -->
-        <label class="titulo-observacoes">
-          Observações gerais
-        </label>
+        <label class="titulo-observacoes"> Observações gerais </label>
 
         <textarea
           v-model="movel.observacoes"
@@ -373,15 +323,12 @@ onMounted(() => {
         <button
           class="salvar"
           @click="salvarInspecao(movel)"
-          :disabled="perguntas.some(p => !movel.respostas[p])"
+          :disabled="perguntas.some((p) => !movel.respostas[p])"
         >
           Salvar inspeção deste móvel
         </button>
-
       </div>
-
     </section>
-
   </div>
 </template>
 

@@ -12,7 +12,9 @@ async function buscarDocumentos() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Documento')
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Documento',
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao buscar documentos.'
@@ -20,7 +22,6 @@ async function buscarDocumentos() {
     }
 
     documentos.value = await resposta.json()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -30,18 +31,21 @@ async function cadastrarDocumento() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Documento', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Documento',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          tipo: tipo.value,
+          arquivo: arquivo.value,
+          data: new Date().toISOString(),
+          obraId: Number(obraId.value),
+        }),
       },
-      body: JSON.stringify({
-        tipo: tipo.value,
-        arquivo: arquivo.value,
-        data: new Date().toISOString(),
-        obraId: Number(obraId.value)
-      })
-    })
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao cadastrar documento.'
@@ -55,7 +59,6 @@ async function cadastrarDocumento() {
     obraId.value = ''
 
     buscarDocumentos()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -67,9 +70,12 @@ async function excluirDocumento(id) {
   }
 
   try {
-    const resposta = await fetch(`http://localhost:5042/api/Documento/${id}`, {
-      method: 'DELETE'
-    })
+    const resposta = await fetch(
+      `https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Documento/${id}`,
+      {
+        method: 'DELETE',
+      },
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao excluir documento.'
@@ -77,7 +83,6 @@ async function excluirDocumento(id) {
     }
 
     buscarDocumentos()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -90,77 +95,43 @@ onMounted(() => {
 
 <template>
   <div>
-
     <h1>Documentos</h1>
     <p>Gerencie os documentos vinculados às obras.</p>
 
     <section class="bloco">
-
       <h2>Novo documento</h2>
 
       <form @submit.prevent="cadastrarDocumento">
-
         <label>Tipo do documento</label>
-        <input
-          v-model="tipo"
-          required
-          placeholder="Ex.: Contrato, Projeto, Orçamento"
-        >
+        <input v-model="tipo" required placeholder="Ex.: Contrato, Projeto, Orçamento" />
 
         <label>Nome ou caminho do arquivo</label>
-        <input
-          v-model="arquivo"
-          required
-          placeholder="Ex.: contrato_jardim.pdf"
-        >
+        <input v-model="arquivo" required placeholder="Ex.: contrato_jardim.pdf" />
 
         <label>ID da obra</label>
-        <input
-          v-model="obraId"
-          type="number"
-          required
-          placeholder="Digite o ID da obra"
-        >
+        <input v-model="obraId" type="number" required placeholder="Digite o ID da obra" />
 
         <button type="submit">Cadastrar documento</button>
-
       </form>
-
     </section>
 
     <p class="mensagem">{{ mensagem }}</p>
 
     <section class="bloco">
-
       <h2>Documentos cadastrados</h2>
 
-      <div
-        v-for="documento in documentos"
-        :key="documento.id"
-        class="documento"
-      >
-
+      <div v-for="documento in documentos" :key="documento.id" class="documento">
         <div>
           <strong>{{ documento.tipo }}</strong>
           <p>{{ documento.arquivo }}</p>
           <small>{{ documento.data }}</small>
         </div>
 
-        <button
-          class="excluir"
-          @click="excluirDocumento(documento.id)"
-        >
-          Excluir
-        </button>
-
+        <button class="excluir" @click="excluirDocumento(documento.id)">Excluir</button>
       </div>
 
-      <p v-if="documentos.length === 0">
-        Nenhum documento cadastrado.
-      </p>
-
+      <p v-if="documentos.length === 0">Nenhum documento cadastrado.</p>
     </section>
-
   </div>
 </template>
 

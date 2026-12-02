@@ -15,7 +15,9 @@ async function buscarUsuarios() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Usuario')
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Usuario',
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao buscar usuários.'
@@ -23,7 +25,6 @@ async function buscarUsuarios() {
     }
 
     usuarios.value = await resposta.json()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -33,19 +34,22 @@ async function cadastrarUsuario() {
   mensagem.value = ''
 
   try {
-    const resposta = await fetch('http://localhost:5042/api/Usuario', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
+    const resposta = await fetch(
+      'https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Usuario',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          nome: nome.value,
+          telefone: telefone.value,
+          email: email.value,
+          senha: senha.value,
+          perfil: perfil.value,
+        }),
       },
-      body: JSON.stringify({
-        nome: nome.value,
-        telefone: telefone.value,
-        email: email.value,
-        senha: senha.value,
-        perfil: perfil.value
-      })
-    })
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao cadastrar usuário.'
@@ -61,7 +65,6 @@ async function cadastrarUsuario() {
     perfil.value = ''
 
     buscarUsuarios()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -69,19 +72,22 @@ async function cadastrarUsuario() {
 
 async function alterarStatus(usuario) {
   try {
-    const resposta = await fetch(`http://localhost:5042/api/Usuario/${usuario.id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json'
+    const resposta = await fetch(
+      `https://medeiros-api-b7hecgb2f2dbbzg3.chilecentral-01.azurewebsites.net/api/Usuario/${usuario.id}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          nome: usuario.nome,
+          telefone: usuario.telefone,
+          email: usuario.email,
+          perfil: usuario.perfil,
+          ativo: !usuario.ativo,
+        }),
       },
-      body: JSON.stringify({
-        nome: usuario.nome,
-        telefone: usuario.telefone,
-        email: usuario.email,
-        perfil: usuario.perfil,
-        ativo: !usuario.ativo
-      })
-    })
+    )
 
     if (!resposta.ok) {
       mensagem.value = 'Erro ao atualizar usuário.'
@@ -89,7 +95,6 @@ async function alterarStatus(usuario) {
     }
 
     buscarUsuarios()
-
   } catch (erro) {
     mensagem.value = 'Não foi possível conectar com o servidor.'
   }
@@ -102,36 +107,32 @@ onMounted(() => {
 
 <template>
   <div>
-
     <h1>Usuários</h1>
     <p>Gerencie os usuários que possuem acesso ao sistema.</p>
 
     <section class="bloco">
-
       <h2>Novo usuário</h2>
 
       <form @submit.prevent="cadastrarUsuario">
-
         <div class="campos">
-
           <div>
             <label>Nome</label>
-            <input v-model="nome" required placeholder="Nome completo">
+            <input v-model="nome" required placeholder="Nome completo" />
           </div>
 
           <div>
             <label>Telefone</label>
-            <input v-model="telefone" placeholder="Telefone">
+            <input v-model="telefone" placeholder="Telefone" />
           </div>
 
           <div>
             <label>E-mail</label>
-            <input v-model="email" type="email" required placeholder="E-mail">
+            <input v-model="email" type="email" required placeholder="E-mail" />
           </div>
 
           <div>
             <label>Senha</label>
-            <input v-model="senha" type="password" required placeholder="Senha">
+            <input v-model="senha" type="password" required placeholder="Senha" />
           </div>
 
           <div>
@@ -142,27 +143,18 @@ onMounted(() => {
               <option value="Montador">Montador</option>
             </select>
           </div>
-
         </div>
 
         <button type="submit">Cadastrar usuário</button>
-
       </form>
-
     </section>
 
     <p class="mensagem">{{ mensagem }}</p>
 
     <section class="bloco">
-
       <h2>Usuários cadastrados</h2>
 
-      <div
-        v-for="usuario in usuarios"
-        :key="usuario.id"
-        class="usuario"
-      >
-
+      <div v-for="usuario in usuarios" :key="usuario.id" class="usuario">
         <div>
           <strong>{{ usuario.nome }}</strong>
 
@@ -172,7 +164,6 @@ onMounted(() => {
         </div>
 
         <div class="acoes">
-
           <span :class="usuario.ativo ? 'ativo' : 'inativo'">
             {{ usuario.ativo ? 'Ativo' : 'Inativo' }}
           </span>
@@ -180,17 +171,11 @@ onMounted(() => {
           <button @click="alterarStatus(usuario)">
             {{ usuario.ativo ? 'Desativar' : 'Ativar' }}
           </button>
-
         </div>
-
       </div>
 
-      <p v-if="usuarios.length === 0">
-        Nenhum usuário cadastrado.
-      </p>
-
+      <p v-if="usuarios.length === 0">Nenhum usuário cadastrado.</p>
     </section>
-
   </div>
 </template>
 
