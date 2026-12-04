@@ -1,62 +1,70 @@
 <script setup>
-import { useRoute, useRouter } from 'vue-router'
+import { ref } from 'vue'
 
-const route = useRoute()
-const router = useRouter()
+const menuAberto = ref(false)
 
-function sair() {
-  localStorage.removeItem('usuario')
-  localStorage.removeItem('loginHora')
+function alternarMenu() {
+  menuAberto.value = !menuAberto.value
+}
 
-  router.push('/')
+function fecharMenu() {
+  menuAberto.value = false
 }
 </script>
 
 <template>
-  <div v-if="route.path !== '/'" class="layout">
+  <div class="layout">
 
-    <aside class="menu">
+    <button class="botao-menu" @click="alternarMenu">
+      ⋮
+    </button>
+
+    <div
+      v-if="menuAberto"
+      class="fundo-menu"
+      @click="fecharMenu"
+    ></div>
+
+    <aside :class="['sidebar', { 'sidebar-aberta': menuAberto }]">
 
       <div class="logo">
-        <h2>MÓVEIS MEDEIROS</h2>
-        <small>MÓVEIS PLANEJADOS</small>
+        <h3>MÓVEIS MEDEIROS</h3>
+        <span>MÓVEIS PLANEJADOS</span>
       </div>
 
-      <nav>
-        <router-link to="/dashboard">Dashboard</router-link>
-        <router-link to="/clientes">Clientes</router-link>
-        <router-link to="/obras">Obras</router-link>
-        <router-link to="/documentos">Documentos</router-link>
-        <router-link to="/historico">Histórico</router-link>
-        <router-link to="/usuarios">Usuários</router-link>
+      <nav class="menu">
+        <router-link to="/dashboard" @click="fecharMenu">
+          Dashboard
+        </router-link>
+
+        <router-link to="/clientes" @click="fecharMenu">
+          Clientes
+        </router-link>
+
+        <router-link to="/obras" @click="fecharMenu">
+          Obras
+        </router-link>
+
+        <router-link to="/documentos" @click="fecharMenu">
+          Documentos
+        </router-link>
+
+        <router-link to="/historico" @click="fecharMenu">
+          Histórico
+        </router-link>
+
+        <router-link to="/usuarios" @click="fecharMenu">
+          Usuários
+        </router-link>
       </nav>
-
-      <div class="rodape-menu">
-        Sistema interno de gestão
-      </div>
 
     </aside>
 
-    <div class="principal">
-
-      <header class="topo">
-        <div>
-          <strong>Gestão de Obras e Montagem</strong>
-          <small>Sistema interno</small>
-        </div>
-
-        <button @click="sair">Sair</button>
-      </header>
-
-      <main>
-        <router-view />
-      </main>
-
-    </div>
+    <main class="conteudo">
+      <router-view />
+    </main>
 
   </div>
-
-  <router-view v-else />
 </template>
 
 <style>
@@ -67,125 +75,117 @@ function sair() {
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #f1f1f1;
-  color: #222;
 }
 
 .layout {
-  display: flex;
   min-height: 100vh;
 }
 
-.menu {
-  width: 245px;
-  min-width: 245px;
-  background: #090b0e;
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 220px;
+  height: 100vh;
+  background: #090b0f;
   color: white;
-  padding: 25px 15px;
-  display: flex;
-  flex-direction: column;
+  z-index: 1000;
 }
 
 .logo {
-  padding: 10px;
-  border-bottom: 1px solid #333;
-  margin-bottom: 25px;
+  padding: 20px 15px;
+  border-bottom: 1px solid #292929;
+  text-align: center;
 }
 
-.logo h2 {
-  font-size: 16px;
-  margin: 0;
+.logo h3 {
+  font-size: 14px;
+  margin: 0 0 5px;
 }
 
-.logo small {
-  display: block;
-  color: #aaa;
-  margin-top: 7px;
+.logo span {
   font-size: 10px;
+  color: #aaa;
 }
 
-nav {
+.menu {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  padding-top: 15px;
 }
 
-nav a {
-  padding: 14px;
-  color: #ddd;
+.menu a {
+  padding: 15px;
+  color: white;
   text-decoration: none;
-  border-radius: 7px;
   font-size: 14px;
 }
 
-nav a:hover,
-nav a.router-link-active {
-  background: #343638;
+.menu a:hover,
+.menu a.router-link-active {
+  background: #25282e;
+}
+
+
+.conteudo {
+  margin-left: 220px;
+  min-height: 100vh;
+}
+
+
+
+.botao-menu {
+  display: none;
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  width: 40px;
+  height: 40px;
+  background: #090b0f;
   color: white;
-}
-
-.rodape-menu {
-  margin-top: auto;
-  color: #888;
-  font-size: 11px;
-  padding: 10px;
-}
-
-.principal {
-  flex: 1;
-  min-width: 0;
-}
-
-.topo {
-  height: 70px;
-  background: white;
-  border-bottom: 1px solid #ddd;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 30px;
-}
-
-.topo small {
-  display: block;
-  color: #888;
-  margin-top: 5px;
-}
-
-.topo button {
-  padding: 10px 20px;
-  background: white;
-  border: 1px solid #ccc;
+  border: none;
   border-radius: 6px;
+  font-size: 27px;
   cursor: pointer;
+  z-index: 1002;
 }
 
-main {
-  padding: 30px;
+/* FUNDO DO MENU MOBILE */
+
+.fundo-menu {
+  display: none;
 }
 
-@media (max-width: 700px) {
-  .menu {
-    width: 145px;
-    min-width: 145px;
-    padding: 12px 7px;
+/* RESPONSIVIDADE */
+
+@media (max-width: 768px) {
+
+  .botao-menu {
+    display: block;
   }
 
-  .logo h2 {
-    font-size: 11px;
+  .sidebar {
+    left: -250px;
+    width: 230px;
+    transition: left 0.3s ease;
   }
 
-  nav a {
-    font-size: 12px;
-    padding: 12px 7px;
+  .sidebar.sidebar-aberta {
+    left: 0;
   }
 
-  main {
-    padding: 15px;
+  .fundo-menu {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 999;
   }
 
-  .topo {
-    padding: 0 12px;
+  .conteudo {
+    margin-left: 0;
+    width: 100%;
   }
 }
 </style>
